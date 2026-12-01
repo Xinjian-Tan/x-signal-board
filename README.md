@@ -1,10 +1,6 @@
 # X Signal Board · TMT Research Terminal
 
-面向基金投研的 X（Twitter）信息聚合看板。默认加载 **39 条真实公开推文**，按主题、情绪、标的聚合，并生成按日分析师日报；支持 GitHub Actions 自动快照、本地 X API token 同步，以及 40 条合成样本演示。
-
-![看板预览](preview.png)
-
-> 当前默认数据源：`真实推文 · 手动采样`（非实时）。本项目不构成任何投资建议。
+面向基金投研的 X（Twitter）信息聚合看板
 
 ## 功能
 
