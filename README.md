@@ -1,134 +1,70 @@
-# X Signal Board · TMT Research Terminal
+# 产品需求文档：AI投研信息聚合看板
 
-面向基金投研的 X（Twitter）信息聚合看板
+| **目标受众** | 投研分析师 |
+| --- | --- |
 
-## 功能
+---
 
-- **信息流**：中文摘要、可展开英文原文、观点、标的、情绪、重要性、分析师备注、原推文链接。
-- **筛选**：账号 / 主题 / 情绪 / 重要性 / 日期 / 关键词，支持「仅看跟踪」。
-- **主题聚合**：主题卡、标的提及 Top 12、按有数据日期的多空情绪趋势。
-- **分析师日报**：日期切换、核心观点、高频标的、情绪变化、重要变化、Top 5、待跟踪；可下载 Markdown、打印 PDF。
-- **研究跟踪**：星标 + `localStorage`，跨日期保留。
-- **数据源切换**：本地服务 token / Actions Secret / mock 三种模式，页面顶部有来源标识。
+## 1. 项目背景与痛点分析
 
-## 快速开始
+在 TMT 及前沿科技赛道的投研工作中，信息具有时效性极强的特点，而我们的投研分析师不应该花费大量的时间在零散手动地刷相关推文中。
 
-**只看静态页面**：双击 `index.html`，无需安装、无需构建。
+**当前业务痛点：**
 
-**用页面「API 设置」输入 token 并立即同步**：
+1. **信息过载与降噪难**：分析师每天面临海量推文，人工筛选有效投资信号的效率低。
+2. **非标数据难以结构化**：推文是纯文本，缺乏与股票代码（标的）、多空方向（Bullish/Bearish）的关联映射。
+3. **备份繁琐**：分析师获取信息后，应该可以方便地将日报导出以便交付给其他分析师阅读。
 
-```bash
-python3 server/app.py --open
-# 或双击 start.command；没有执行权限时 bash start.command
-# Windows: start.bat
-```
+## 2. 产品定位与核心目标
 
-打开 `http://127.0.0.1:8787` → 右上角 **API 设置** → 粘贴 token → **测试连接** → **保存并同步**。
+- **产品定位**：一款面向一线投研人员的信息聚合系统。
+- **核心目标**：实现从**“人找信息”**向**“信息找人”**的转变；打通**“非标数据获取 -> AI 结构化处理 -> 投研日报一键输出”**的完整产品闭环。
 
-- token 只存本机服务内存，不写 localStorage / 文件 / 日志。
-- 本地服务重启后 token 清空。
-- 本地同步只改本机 `data.js` / `data/history.json`，**不会自动 push 到 GitHub**。
-- 在 GitHub Pages 上打开时，设置里会显示「未连接本地服务」，输入框禁用。
+## 3. 用户画像与核心场景
 
-**重新生成数据**：
+**用户画像**：TMT 行业研究员、基金经理助理、科技赛道投资者。
 
-```bash
-python3 scripts/sync_x.py          # 默认优先 manual 真实样本
-MOCK_SYNC=1 python3 scripts/sync_x.py   # 切回 40 条合成 mock
-```
+- **特征**：极度缺乏时间，关注前沿技术动态，需要快速获取“预期差”。
 
-## 数据来源
+**核心使用场景：**
 
-| 模式 | 数据 | 页面标识 |
-|---|---|---|
-| `manual` | 39 条真实公开推文（fxtwitter 采样，含英文原文 + 中文标注） | 真实推文 · 手动采样 |
-| `x-api` | X API v2 抓取（需要付费 token） | X API · 数据已同步 |
-| `mock` | 40 条合成样本（`x_mock.json`） | 模拟自动更新 · 非实时 |
+- **在投资决策前**：快速浏览聚合后的核心信息流，扫一眼隔夜海外科技巨头的动态。通过多空标签、标的筛选，快速定位某只特定股票的舆情变化。将当日精选推文一键导出为 Markdown/PDF 日报，直接发送给其他分析师。
 
-优先级：**x-api > manual > mock**。数据源切换时 `data/history.json` 会重置，不会把合成和真实数据混在一起。
+## 4. 核心功能设计（按优先级划分）
 
-- 当前真实样本：8 个账号、39 条、15 个日期（2025-04-08 ~ 2026-11-21）。
-- 40 条链接中 1 条是纯媒体推文、没有文本，导入时被跳过。
-- 真实样本含少量非投研/个人内容，已标为「其他」或低重要性；可用重要性筛选过滤。
+### P0 级功能：AI 信息聚合与清洗与三层视图展示
 
-## 后期接入真实 X API
+- **功能描述**：前端搭建“信息流、主题聚合、分析师日报”三层视图架构。
+- **AI 驱动**：利用大模型（LLM）对抓取的原始推文进行实体识别（NER），自动打上“所属主题（如算力、液冷）”和“关联标的（如 $NVDA）”标签。（在 demo 阶段可以先使用手动词典标记，后期可以接入 LLM）
 
-### 方式 A：GitHub Actions 自动更新
+### P1 级功能：投研交互与数据导出
 
-1. 购买支持读取用户时间线的 X API 档位。
-2. 在仓库 **Settings → Secrets and variables → Actions** 添加 `X_BEARER_TOKEN`。
-3. 进入 **Actions → Check X API → Run workflow**，确认 token 可用；401/403/429 会显示原因。
-4. 进入 **Actions → Sync X signals → Run workflow**，同步一次。
-5. 脚本检测到 token 后自动切到 `x-api`，页面顶部变成 `X API · 数据已同步`。
-6. `Sync X signals` 默认每天 07:00（北京时间）运行；有变化才 commit，Pages 自动重部署。
+- **多维筛选与标注**：支持按标的、多空方向进行一键筛选；支持用户手动打星标（跟踪观察）。
+- **一键导出**：支持将日报直接渲染并导出为 Markdown/PDF。
 
-### 方式 B：本地服务即时同步
+## 5. AI 技术方案与工作流
 
-1. 启动 `python3 server/app.py --open`，打开 `http://127.0.0.1:8787`。
-2. **API 设置** → 粘贴 token → 测试连接 → 保存并同步。
-3. 想清除内存中的 token：点 **清除 token**。
+- **前端技术栈**：HTML/CSS/JS（利用 Vibe Coding 快速搭建响应式可交互原型）。
+- **AI 处理管线（Pipeline）**：
+  1. **数据获取**：爬虫抓取特定 KOL 推文（覆盖 8 个核心账号，39 条测试样本）。（此处 demo 阶段实际使用 fxtwitter 手动抓取，后期可以接入官方 API 实现实时自动抓取）
+  2. **Prompt 工程**：设计严格的 Prompt，要求大模型强制输出**结构化 JSON 格式**（包含：`tweet_id`、`text`、`sentiment(positive/negative)`、`ticker`）。
+  3. **前端渲染**：JS 解析 JSON 数据，完成页面 UI 渲染，实现“原文核验”与“标的聚合”。
 
-### 注意
+## 6. 产品边界与风控机制（关键！）
 
-- 没有额度时同步会返回 403/429；脚本会保留上一版 `data.js` / `history.json`，不会白屏。
-- `x-api` 模式目前是规则打标：摘要为英文原文截断，主题/标的/情绪/重要性自动生成，`viewpoint / note` 为空；中文摘要需要再接一条 LLM 流水线。
-- token 不要写进代码、`data.js`、localStorage 或聊天；如果泄露，立刻在 X Developer Portal 轮换。
+在金融投研场景，**大模型的“幻觉”是致命的**。如果 AI 将推文中的反讽（Sarcasm）误判为看多，可能导致错误的投资决策。
 
-## 手动更新真实推文
+因此，本产品在设计上确立了严格的边界：
 
-1. 把新的推文链接加到 `data/links.txt`。
-2. 运行 `python3 scripts/import_fxtwitter.py`。
-3. 在 `data/fixtures/x_manual_notes.json` 补充中文摘要/观点（可选）。
-4. 运行 `python3 scripts/sync_x.py` 生成 `data.js`。
+1. **人工决策**：AI 只负责生成草稿和标签，最终的投资决策必须由人类分析师完成。
+2. **原文核验机制**：在聚合视图中，每一条 AI 提取的标签都支持点击跳转至原推文页面（Source link），确保信息可溯源。
+3. **人工纠错（Bad Case 收集）**：目前可以不做，后期如果建立了信息库，可以制作“纠错”按钮，用于沉淀错误样本，可用于微调模型或优化 Prompt。
 
-`import_fxtwitter.py` 会复用已有中文标注，不会覆盖人工内容。fxtwitter 是第三方服务，可能限流/失效；正式商用请用 X 官方 API。
+## 7. 商业价值与未来演进（Roadmap）
 
-## 部署到 GitHub Pages
+- **当前版本（demo MVP）**：个人使用，为了验证信息聚合系统在投研场景的可行性。
+- **V2.0（SaaS 化/商业化）**：接入真实交易终端（如 Wind/Choice），将系统卖给中小型私募基金或作为券商研究所的内部中台工具。扩展数据源（如财报 PDF、上市公司公告）。后期可以允许客户自己购买官方 API，预留 API 输入接口。
 
-1. 新建仓库，例如 `x-signal-board`（public 才能免费用 Pages）。
-2. 上传整个项目内容，包括 `data/`、`scripts/`、`server/`、`.github/`。
-3. 如果网页上传看不到 `.github`：用 **Add file → Create new file** 分别创建 `.github/workflows/sync.yml` 和 `.github/workflows/check.yml`，粘贴本地内容。
-4. **Settings → Pages**：Deploy from a branch → `main` / `/ (root)`。
-5. 访问 `https://你的用户名.github.io/x-signal-board/`。
-6. 要启用真实 API，再配置 `X_BEARER_TOKEN`；不配置时 Actions 会跑 manual 样本。
+---
 
-## 文件结构
-
-```text
-x-signal-board/
-├── index.html / styles.css / app.js / api.js
-├── data.js                     # 自动生成：页面读取的数据
-├── data/
-│   ├── links.txt               # 40 条原始推文链接
-│   ├── accounts.json           # 8 个账号
-│   ├── history.json            # 自动生成：主导数据
-│   └── fixtures/
-│       ├── x_manual.json       # 39 条真实推文
-│       ├── x_manual_notes.json # 人工标注
-│       └── x_mock.json         # 40 条合成 mock
-├── scripts/
-│   ├── import_fxtwitter.py     # 真实推文采集
-│   ├── check_x_api.py          # token/额度预检
-│   └── sync_x.py               # x-api / manual / mock → data.js
-├── server/app.py               # 本地服务 + token/check/sync API
-├── start.command / start.bat
-├── .github/workflows/          # Check X API / Sync X signals
-└── README.md / preview.png
-```
-
-## 局限性
-
-- **manual 不是实时数据**：它是 39 条真实推文的手动快照，不会自动出现新推文；Actions 在没有 token 时只会重新生成并更新时间戳。
-- **fxtwitter 是第三方接口**，可能限流、失效或停止服务；长期/商用请用 X 官方 API。
-- **x-api 模式没有中文观点**：摘要是英文截断，主题/情绪是规则判断；需要额外 LLM 才能生成中文摘要与分析师观点。
-- **本地 token 输入只适用于本机**：GitHub Pages 是静态托管，无法直连 X API；任何访客在 Pages 上输入 token 也不能工作。
-- 没有登录、付费墙、数据库、多用户隔离或公网后端。
-- GitHub Actions 的 cron 会延迟，不是分钟级实时。
-- 公开仓库的数据也是公开的；真实推文展示需遵守 X 的条款。
-- 前端一次性渲染当前样本；历史数据很长时需要分页。
-- 已在 Safari 验证；Chrome 理论兼容但未实测。`file://` 下 localStorage 可能受限。
-
-## 免责声明
-
-本项目为投研信息聚合 Demo，不构成任何投资建议。  
-X 内容版权归原作者所有；采集和使用时请遵守平台服务条款与相关合规要求。
+*注：本项目为个人基于 Vibe Coding 独立开发的产品 demo，禁止商业使用。*
